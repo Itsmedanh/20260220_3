@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>사과원 해충 방제 체계</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-dark: #2d5016;
+    --green-mid: #4a7c2f;
+    --green-light: #7ab648;
+    --green-pale: #eef6e0;
+    --red: #c0392b;
+    --orange: #d35400;
+    --brown: #7a4e2d;
+    --cream: #fdfaf3;
+    --border: #c8dba8;
+    --text: #2a2a2a;
+    --muted: #555;
+    --detail-bg: #f7fbf0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body {
+    background: var(--cream);
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text);
+    padding: 20px 12px 48px;
+    background-image:
+      radial-gradient(ellipse at top left, rgba(122,182,72,0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(45,80,22,0.05) 0%, transparent 50%);
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 22px; }
+  .header-emoji { font-size: 38px; display: block; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  .header h1 { font-family:'Noto Serif KR',serif; font-size:clamp(1.35rem,5vw,1.9rem); color:var(--green-dark); line-height:1.2; }
+  .header-sub { margin-top:5px; font-size:.74rem; color:var(--muted); font-weight:300; }
+  .header-hint { margin-top:10px; font-size:.71rem; color:var(--green-mid); font-weight:600; background:var(--green-pale); border-radius:20px; display:inline-block; padding:4px 14px; border:1px solid var(--border); }
+  .header-line { width:56px; height:3px; background:linear-gradient(90deg,var(--green-light),var(--green-dark)); margin:12px auto 0; border-radius:2px; }
+
+  /* Control buttons */
+  .ctrl-btns { display:flex; justify-content:center; gap:6px; margin-top:10px; }
+  .ctrl-btn {
+    background: white; color: var(--green-dark);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: .67rem; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+    box-shadow: 0 1px 3px rgba(45,80,22,.07);
+    letter-spacing: .01em;
+  }
+  .ctrl-btn:hover { background: var(--green-pale); border-color: var(--green-mid); color: var(--green-mid); }
+  .ctrl-btn:active { transform: scale(0.96); }
+  .btn-icon {
+    display: inline-block;
+    width: 0; height: 0;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+  .btn-icon.down {
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid var(--green-dark);
+  }
+  .btn-icon.up {
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid var(--green-dark);
+  }
+  .ctrl-btn:hover .btn-icon.down { border-top-color: var(--green-mid); }
+  .ctrl-btn:hover .btn-icon.up  { border-bottom-color: var(--green-mid); }
+
+  /* Card list */
+  .round-list { display:flex; flex-direction:column; gap:10px; }
+
+  .round-card { background:white; border-radius:14px; box-shadow:0 2px 12px rgba(45,80,22,.09); border:1.5px solid var(--border); overflow:hidden; }
+  .round-card.card-limit { border-color:#e8c9a8; }
+
+  /* Summary */
+  .summary { display:flex; align-items:center; gap:10px; padding:13px 13px; cursor:pointer; user-select:none; transition:background .15s; }
+  .summary:active { background:var(--green-pale); }
+  .card-limit .summary { background:#fdf7f0; }
+  .card-limit .summary:active { background:#faeade; }
+
+  /* Badge */
+  .badge { flex-shrink:0; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; font-weight:900; font-size:.95rem; color:white; background:var(--green-mid); box-shadow:0 2px 6px rgba(0,0,0,.14); }
+  .badge.limit { background:var(--brown); font-size:.58rem; border-radius:10px; line-height:1.3; text-align:center; }
+  .badge.b10 { background:var(--brown); font-size:.85rem; }
+
+  /* Summary body */
+  .summary-body { flex:1; min-width:0; }
+  .period-chip { display:inline-block; background:var(--green-pale); color:var(--green-dark); border:1px solid var(--border); border-radius:20px; padding:2px 10px; font-size:.71rem; font-weight:700; white-space:nowrap; margin-bottom:4px; }
+  .period-chip.limit { background:#fdf0e8; color:var(--brown); border-color:#e8c9a8; }
+  .drug-chips { display:flex; flex-wrap:wrap; gap:3px; margin-bottom:4px; }
+  .dchip { background:#f0f5ea; color:var(--green-dark); border:1px solid #cde0a8; border-radius:5px; padding:1px 7px; font-size:.67rem; font-weight:600; }
+
+  .pest-tags { display:flex; flex-wrap:wrap; gap:3px; }
+  .ptag-sm { background:#fff3f3; color:var(--red); border:1px solid #f5c6c6; border-radius:20px; padding:1px 7px; font-size:.64rem; font-weight:600; }
+  .ptag-sm.g { background:var(--green-pale); color:var(--green-dark); border-color:var(--border); }
+
+  .toggle-arrow { flex-shrink:0; font-size:.82rem; color:var(--green-mid); transition:transform .25s; margin-left:2px; }
+  .round-card.open .toggle-arrow { transform:rotate(180deg); }
+
+  /* Detail panel */
+  .detail-panel { display:none; border-top:2px solid var(--border); background:var(--detail-bg); padding:14px 13px 16px; animation:slideDown .2s ease; }
+  .round-card.open .detail-panel { display:block; }
+  @keyframes slideDown { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+
+  .detail-title { font-size:.68rem; font-weight:700; color:var(--green-dark); text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+
+  /* Per-product cards */
+  .prod-cards { display:flex; flex-direction:column; gap:8px; }
+
+  .prod-card { background:white; border:1.5px solid var(--border); border-radius:10px; overflow:hidden; box-shadow:0 1px 4px rgba(45,80,22,.06); }
+
+  /* Product card header */
+  .pc-head { display:flex; align-items:stretch; }
+  .pc-moa {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--green-dark); color:white;
+    min-width:52px; padding:8px 6px;
+    font-weight:900; font-size:.85rem; line-height:1.1;
+    text-align:center; flex-shrink:0;
+  }
+  .pc-moa small { font-size:.55rem; font-weight:400; opacity:.85; display:block; margin-top:2px; }
+  .pc-info { padding:8px 10px; flex:1; }
+  .pc-name { font-weight:700; font-size:.8rem; color:var(--text); line-height:1.35; margin-bottom:1px; }
+  .pc-ingredient { font-size:.7rem; color:var(--green-mid); font-weight:600; }
+  .pc-rate { font-size:.7rem; color:var(--orange); font-weight:600; margin-top:2px; }
+
+  /* Product card body */
+  .pc-body { padding:8px 10px; border-top:1px solid #edf3e4; }
+  .pc-moa-desc { font-size:.72rem; color:var(--muted); line-height:1.55; margin-bottom:6px; font-style:italic; }
+  .prod-label { font-size:.64rem; font-weight:700; color:var(--green-mid); margin-bottom:3px; letter-spacing:.04em; }
+  .prod-tags { display:flex; flex-wrap:wrap; gap:3px; }
+  .prod-tag { background:#f0f7e8; color:var(--green-dark); border:1px solid #c0d89a; border-radius:5px; padding:2px 7px; font-size:.67rem; font-weight:500; }
+
+  /* MOA color variants */
+  .pc-moa.moa-1b { background:#8B4513; }
+  .pc-moa.moa-3a { background:#1a5276; }
+  .pc-moa.moa-4a { background:#1a7040; }
+  .pc-moa.moa-5sp { background:#6c3483; }
+  .pc-moa.moa-5  { background:#6c3483; }
+  .pc-moa.moa-6  { background:#117a65; }
+  .pc-moa.moa-11 { background:#2e7d32; }
+  .pc-moa.moa-15 { background:#b7770d; }
+  .pc-moa.moa-18 { background:#b7770d; }
+  .pc-moa.moa-28 { background:#c0392b; }
+  .pc-moa.moa-un { background:#555; }
+  .pc-moa.moa-phy { background:#4a7c2f; }
+
+  /* Note */
+  .note { margin-top:16px; background:white; border:1.5px solid var(--border); border-radius:12px; padding:12px 14px; font-size:.73rem; color:var(--muted); line-height:1.8; }
+  .note strong { color:var(--red); }
+  .footer-text { text-align:center; margin-top:14px; font-size:.65rem; color:#bbb; }
+
+  @media (min-width:600px) {
+    body { padding:32px 20px 52px; }
+    .prod-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }
+    .summary { padding:15px 16px; gap:13px; }
+    .detail-panel { padding:15px 16px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <span class="header-emoji">🍎</span>
+    <h1>사과원 해충 방제 체계</h1>
+    <p class="header-sub">자료: 김순경 &nbsp;|&nbsp; 2026년</p>
+    <span class="header-hint">▼ 각 회차를 탭하면 제품별 작용기작 상세정보</span>
+    <div class="header-line"></div>
+    <div class="ctrl-btns">
+      <button class="ctrl-btn" onclick="expandAll()"><span class="btn-icon down"></span>전체 펼치기</button>
+      <button class="ctrl-btn" onclick="collapseAll()"><span class="btn-icon up"></span>전체 접기</button>
+    </div>
+  </div>
+
+  <div class="round-list">
+
+    <!-- ═══ 제한 ═══ -->
+    <div class="round-card card-limit" id="c0">
+      <div class="summary" onclick="toggle('c0')">
+        <div class="badge limit">살포<br>제한</div>
+        <div class="summary-body">
+          <span class="period-chip limit">개화 전 · 기계유</span>
+          <div class="drug-chips"><span class="dchip">기계유유제 60~70배</span></div>
+          <div class="pest-tags">
+            <span class="ptag-sm">사과응애 월동알</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un">물리<small>비분류</small></div>
+              <div class="pc-info">
+                <div class="pc-name">기계유유제 (Mineral Oil)</div>
+                <div class="pc-ingredient">광물유 95%</div>
+                <div class="pc-rate">60~70배 / 개화 전 1회 한정</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">물리적 작용 — 해충의 기문(숨구멍)을 막아 질식사. 살란(殺卵) 효과 우수. 화학적 작용기작 없어 저항성 발생 없음.</div>
+              <div class="prod-label">국내 등록 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">기계유유제(동방)</span>
+                <span class="prod-tag">석유유제(경농)</span>
+                <span class="prod-tag">송유제(농협)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 1회차 ═══ -->
+    <div class="round-card" id="c1">
+      <div class="summary" onclick="toggle('c1')">
+        <div class="badge">1</div>
+        <div class="summary-body">
+          <span class="period-chip">개화전</span>
+          <div class="drug-chips">
+            <span class="dchip">니코티노이드계(4a)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">사과혹진딧물</span>
+            <span class="ptag-sm">나방류</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-4a">4a<small>클로로니코티닐</small></div>
+              <div class="pc-info">
+                <div class="pc-name">칼립소 (티아클로프리드)</div>
+                <div class="pc-ingredient">티아클로프리드 10% 액상수화제</div>
+                <div class="pc-rate">2,000배</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">니코틴성 아세틸콜린 수용체 작용제 — 신경 흥분·마비. 침투이행성 강함. 진딧물·나무이에 탁월. 꿀벌 독성이 동일 계통 대비 낮은 편.</div>
+              <div class="prod-label">동일 작용기작(4a) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">모스피란(아세타미프리드)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 2회차 ═══ -->
+    <div class="round-card" id="c2">
+      <div class="summary" onclick="toggle('c2')">
+        <div class="badge">2</div>
+        <div class="summary-body">
+          <span class="period-chip">낙화후 (5월초)</span>
+          <div class="drug-chips">
+            <span class="dchip">디아마이드계(28)</span>
+            <span class="dchip">피레스로이드계(3a)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">장님노린재류</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-28">28<small>디아마이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">애니충 (플루벤디아마이드)</div>
+                <div class="pc-ingredient">플루벤디아마이드 / 디아마이드계(28)</div>
+                <div class="pc-rate">2,000배</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">라이아노딘 수용체 조절 — 근육 내 칼슘 과다 방출 → 근육 마비. 나방류에 최고 효과. 꿀벌 독성 낮음.</div>
+              <div class="prod-label">동일 작용기작(28) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">바이고(테트라닐리프롤)</span>
+                <span class="prod-tag">토리치(사이안트라닐리프롤)</span>
+                <span class="prod-tag">알타코아(클로란트라닐리프롤)</span>
+              </div>
+            </div>
+          </div>
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-3a">3a<small>피레스로이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">트레본 (에토펜프록스)</div>
+                <div class="pc-ingredient">에토펜프록스 10% 유제</div>
+                <div class="pc-rate">2,000배</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">Na⁺ 채널 조절 — 신경세포 반복 방전·마비. 빠른 Knockdown. 28과 다른 작용기작으로 교호 사용 권장.</div>
+              <div class="prod-label">동일 작용기작(3a) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">쾌속탄(에토펜프록스)</span>
+                <span class="prod-tag">리모트(비펜트린)</span>
+                <span class="prod-tag">캡쳐(비펜트린)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 3회차 ═══ -->
+    <div class="round-card" id="c3">
+      <div class="summary" onclick="toggle('c3')">
+        <div class="badge">3</div>
+        <div class="summary-body">
+          <span class="period-chip">5월 하순 ~ 6월 상·중순</span>
+          <div class="drug-chips">
+            <span class="dchip">뷰테놀리드계(4d)</span>
+            <span class="dchip">설폭시민계(4c)</span>
+            <span class="dchip">니아신계(29)</span>
+            <span class="dchip">테트로닉에시드계(23)</span>
+            <span class="dchip">벤조일아세토니트로닐계(25a)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">조팝나무진딧물</span>
+            <span class="ptag-sm">사과혹진딧물</span>
+            <span class="ptag-sm">면충</span>
+            <span class="ptag-sm">매미충류</span>
+            <span class="ptag-sm g">응애류 (관찰후)</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+
+        <!-- 개별일정 블럭 -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--green-dark); background:var(--green-pale); border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          📅 개별일정 (6월 상·중순) — 적용해충: 조팝나무진딧물 · 사과혹진딧물 · 면충 · 매미충류 (나방류)
+        </div>
+        <div class="prod-cards" style="margin-bottom:16px;">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-4a">4c<small>설폭시민계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">트렌스폼 (설폭사플로르)</div>
+                <div class="pc-ingredient">설폭사플로르 / 설폭시민계</div>
+                <div class="pc-rate">진딧물·매미충 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">니코틴성 아세틸콜린 수용체 작용제(설폭시민 아군) — 흡즙성 해충에 탁월. 4a 네오니코티노이드와 다른 아군으로 교호 사용 적합.</div>
+              <div class="prod-label">동일 작용기작(4c) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">스트레이트(설폭사플로르)</span>
+              </div>
+            </div>
+          </div>
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-4a" style="background:#2471a3;">29<small>니아신계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">세티스 (플로니카미드)</div>
+                <div class="pc-ingredient">플로니카미드 / 니아신계</div>
+                <div class="pc-rate">진딧물·매미충 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">현음기관 TRPV 통로 조절 — 흡즙 행동 억제. 4a·4c와 완전히 다른 작용기작. 저독성·꿀벌 안전.</div>
+              <div class="prod-label">동일 작용기작(29) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">헥사곤(플로니카미드)</span>
+              </div>
+            </div>
+          </div>
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-4a" style="background:#1a6b5a;">4d<small>뷰테놀리드계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">시반토 (플루피라디퓨론)</div>
+                <div class="pc-ingredient">플루피라디퓨론 / 뷰테놀리드계</div>
+                <div class="pc-rate">진딧물·매미충류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">니코틴성 아세틸콜린 수용체 작용제(4a와 유사 작용점이나 별도 계통) — 침투이행성 우수. 4a와 교호 사용 권장.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 관찰후 블럭 -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--brown); background:#fdf0e8; border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          🔍 관찰후 — 적용해충: 응애류 (과원내 응애 발생 상황 확인 후 방제 결정)
+        </div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-6">23<small>테트로믹에시드계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">지존 (스피로메시펜)</div>
+                <div class="pc-ingredient">스피로메시펜 / 테트로믹에시드 유도체</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">지질 생합성 저해 — 응애의 지방 대사 교란 → 성장·번식 억제. 알·약충·성충 전 세대에 효과.</div>
+              <div class="prod-label">동일 작용기작(23) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">오베론(스피로메시펜)</span>
+                <span class="prod-tag">모벤토(스피로테트라맷)</span>
+              </div>
+            </div>
+          </div>
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-6" style="background:#b7770d;">25a<small>벤조일아세토니트로닐계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">파워샷 (사이에노피라펜)</div>
+                <div class="pc-ingredient">사이에노피라펜 / 벤조일아세토니트로닐 유도체</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">미토콘드리아 전자전달계 복합체Ⅱ 저해 — 응애의 에너지 생성 차단. 23과 다른 작용기작으로 교호 사용 적합.</div>
+              <div class="prod-label">동일 작용기작(25a) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">파워샷(사이플루메토펜)</span>
+                <span class="prod-tag">응원(사이플루메토펜)</span>
+                <span class="prod-tag">쇼크(아크릴로니트릴계)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ 4회차 ═══ -->
+    <div class="round-card" id="c4">
+      <div class="summary" onclick="toggle('c4')">
+        <div class="badge">4</div>
+        <div class="summary-body">
+          <span class="period-chip">6월 상·중순</span>
+          <div class="drug-chips">
+            <span class="dchip">곤충생장조정제(15)</span>
+            <span class="dchip">유기주석계(12b)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">복숭아심식나방</span>
+            <span class="ptag-sm">굴나방류</span>
+            <span class="ptag-sm g">응애류 (관찰후)</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+
+        <!-- 개별일정 블럭 (나방류) -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--green-dark); background:var(--green-pale); border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          📅 개별일정 (6월 상·중순) — 적용해충: 복숭아순나방 · 복숭아심식나방 · 굴나방류
+        </div>
+        <div class="prod-cards" style="margin-bottom:16px;">
+
+          <!-- 15 곤충생장조정제 -->
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-15">15<small>벤조일우레아계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">노몰트 / 카스케이드 / 라이몬</div>
+                <div class="pc-ingredient">테플루벤주론 / 플루페녹수론 / 노발루론 (벤조일우레아계)</div>
+                <div class="pc-rate">나방류·굴나방 유충 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">0형 키틴 합성 저해(벤조일우레아계) — 탈피 방해로 유충 사망. 성충·란에 효과 없음. 잔효 길고 환경 독성 낮음.</div>
+              <div class="prod-label">동일 작용기작(15) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">디밀린(디플루벤주론)</span>
+                <span class="prod-tag">파밤탄(루페뉴론)</span>
+                <span class="prod-tag">매치(루페뉴론)</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 관찰후 블럭 (응애류) -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--brown); background:#fdf0e8; border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          🔍 관찰후 — 적용해충: 응애류 (과원내 응애 발생 상황 확인 후 방제 결정)
+        </div>
+        <div class="prod-cards">
+
+          <!-- 12b 페로팔 -->
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-15" style="background:#1a5276;">12b<small>유기주석계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">페로팔 (아조사이클로틴)</div>
+                <div class="pc-ingredient">아조사이클로틴 / 유기주석계 살비제</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">미토콘드리아 ATP합성효소 저해(유기주석계 12b) — 응애의 에너지 대사 차단. 살비전문제.</div>
+              <div class="prod-label">동일 작용기작(12b) 유기주석계 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">무쇠팔</span>
+                <span class="prod-tag">드림팀</span>
+                <span class="prod-tag">경농아씨틴</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 5회차 ═══ -->
+    <div class="round-card" id="c5">
+      <div class="summary" onclick="toggle('c5')">
+        <div class="badge">5</div>
+        <div class="summary-body">
+          <span class="period-chip">6월 하순</span>
+          <div class="drug-chips">
+            <span class="dchip">네오니코티노이드계(4a)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">노린재류</span>
+            <span class="ptag-sm g">매미충류</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-4a">4a<small>네오니코티노이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">팬텀 (디노테퓨란)</div>
+                <div class="pc-ingredient">디노테퓨란 / 네오니코티노이드계(4a)</div>
+                <div class="pc-rate">매미충류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">니코틴성 아세틸콜린 수용체 작용제 — 신경 흥분·마비. 침투이행성 강함. 매미충류에 탁월.</div>
+              <div class="prod-label">클로니코티닐계(4a) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">빅카드(클로티아니딘)</span>
+                <span class="prod-tag">똑소리(클로티아니딘)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 6회차 ═══ -->
+    <div class="round-card" id="c6">
+      <div class="summary" onclick="toggle('c6')">
+        <div class="badge">6</div>
+        <div class="summary-body">
+          <span class="period-chip">7월 상·중순</span>
+          <div class="drug-chips">
+            <span class="dchip">옥사디아진계(22a)</span>
+            <span class="dchip">디아미드계(30)</span>
+            <span class="dchip">곤충생장조정제(15)</span>
+            <span class="dchip">아시노나피르(33)</span>
+            <span class="dchip">비페나제이트(20d)</span>
+            <span class="dchip">나프토퀴논계(20b)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">복숭아심식나방</span>
+            <span class="ptag-sm">굴나방류</span>
+            <span class="ptag-sm g">응애류 (관찰후)</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+
+        <!-- 개별결정 블럭 -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--green-dark); background:var(--green-pale); border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          📅 개별결정 (7월 상·중순) — 적용해충: 복숭아순나방 · 복숭아심식나방 · 굴나방류
+        </div>
+        <div class="prod-cards" style="margin-bottom:16px;">
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#5a6a2a;">22a<small>옥사디아진계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">어바운트 / 아크모스 / 암메이트 (인독사카브)</div>
+                <div class="pc-ingredient">인독사카브 / 옥사디아진계(22a)</div>
+                <div class="pc-rate">나방류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">Na⁺ 채널 차단(전압의존성) — 나방 유충 신경 마비. 섭식 즉시 중단. 다른 Na⁺채널 작용기작(3a)과 구별되는 별도 계통.</div>
+            </div>
+          </div>
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#3a5a6a;">30<small>디아미드계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">엑스라지 / 다트롤 (플룩사메타마이드)</div>
+                <div class="pc-ingredient">플룩사메타마이드 / 디아미드계(30)</div>
+                <div class="pc-rate">나방류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">GABA 수용체 조절 — 나방 유충 신경 마비. 28(디아마이드)과 다른 작용기작으로 교호 사용 적합.</div>
+              <div class="prod-label">동일 작용기작(30) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">메디충(브로플라닐라이드)</span>
+                <span class="prod-tag">모스킬(브로플라닐라이드)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-15">15<small>벤조일우레아계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">노몰트 / 카스케이드 / 라이몬</div>
+                <div class="pc-ingredient">테플루벤주론 / 플루페녹수론 / 노발루론 (벤조일우레아계)</div>
+                <div class="pc-rate">나방류·굴나방 유충 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">0형 키틴 합성 저해(벤조일우레아계) — 탈피 방해로 유충 사망. 성충·란에 효과 없음. 잔효 길고 환경 독성 낮음.</div>
+              <div class="prod-label">동일 작용기작(15) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">디밀린(디플루벤주론)</span>
+                <span class="prod-tag">파밤탄(루페뉴론)</span>
+                <span class="prod-tag">매치(루페뉴론)</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 관찰후 블럭 -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--brown); background:#fdf0e8; border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          🔍 관찰후 — 적용해충: 응애류 (과원내 응애 발생 상황 확인 후 방제 결정)
+        </div>
+        <div class="prod-cards">
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#2e6b5a;">33<small>아시노나피르계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">마이트킹 (아시노나피르)</div>
+                <div class="pc-ingredient">아시노나피르 / 33계통</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">응애 전문 살비제(33계통) — 다른 계통과 교호 사용으로 저항성 관리. 알·약충·성충 전 세대 효과.</div>
+            </div>
+          </div>
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#6a3a5a;">20d<small>카바제이트계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">아크라마이트 (비페나제이트)</div>
+                <div class="pc-ingredient">비페나제이트 / 카바제이트계(20d)</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">미토콘드리아 전자전달계 복합체Ⅲ 저해(20d) — 응애의 에너지 생성 차단. 20b와 유사 계통, 교호 사용 권장.</div>
+            </div>
+          </div>
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#6a5a2a;">20b<small>나프토퀴논계</small></div>
+              <div class="pc-info">
+                <div class="pc-name">가네마이트 (아세퀴노실)</div>
+                <div class="pc-ingredient">아세퀴노실 / 나프토퀴논계(20b)</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">미토콘드리아 전자전달계 복합체Ⅲ 저해(나프토퀴논계 20b) — 응애의 호흡 에너지 대사 차단. 20d와 교호 사용 적합.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 7회차 ═══ -->
+    <div class="round-card" id="c7">
+      <div class="summary" onclick="toggle('c7')">
+        <div class="badge">7</div>
+        <div class="summary-body">
+          <span class="period-chip">7월 중·하순</span>
+          <div class="drug-chips">
+            <span class="dchip">피레스로이드계(3a)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">굴나방류</span>
+            <span class="ptag-sm">노린재류</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-3a">3a<small>피레스로이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">리모트 / 캡처 / 타스타 / 스타너 / 트레본 / 세베로 / 쾌속탄 / 명타자 / 알리바바 / 리무진</div>
+                <div class="pc-ingredient">비펜트린 · 사이플루트린 · 에토펜프록스 · 감마사이할로트린</div>
+                <div class="pc-rate">나방류·노린재류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">Na⁺ 채널 조절 — 신경세포 반복 방전·마비. 빠른 Knockdown. 고온기 효과 다소 감소. 개화기 사용 금지.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 8회차 ═══ -->
+    <div class="round-card" id="c8">
+      <div class="summary" onclick="toggle('c8')">
+        <div class="badge">8</div>
+        <div class="summary-body">
+          <span class="period-chip">8월 상·중순</span>
+          <div class="drug-chips">
+            <span class="dchip">디아마이드계(28)</span>
+            <span class="dchip">복합제</span>
+            <span class="dchip">아버멕틴계(6)</span>
+            <span class="dchip">아이소사이클로세람(30)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">복숭아심식나방</span>
+            <span class="ptag-sm g">응애류 (관찰후)</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+
+        <!-- 개별결정 블럭 -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--green-dark); background:var(--green-pale); border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          📅 개별결정 (8월 상·중순) — 적용해충: 복숭아순나방 · 복숭아심식나방
+        </div>
+        <div class="prod-cards" style="margin-bottom:16px;">
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-28">28<small>디아마이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">애니충 (플루벤디아마이드)</div>
+                <div class="pc-ingredient">플루벤디아마이드 / 디아마이드계(28)</div>
+                <div class="pc-rate">나방류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">라이아노딘 수용체 조절 — 근육 내 칼슘 과다 방출 → 근육 마비. 나방류에 최고 효과. 꿀벌 독성 낮음.</div>
+              <div class="prod-label">동일 작용기작(28) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">바이고(테트라닐리프롤)</span>
+                <span class="prod-tag">토리치(사이안트라닐리프롤)</span>
+                <span class="prod-tag">알타코아(클로란트라닐리프롤)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#3a5a3a;">복합제<small>나방·노린재</small></div>
+              <div class="pc-info">
+                <div class="pc-name">복합제 (나방류·노린재류 동시 방제)</div>
+                <div class="pc-ingredient">흡즙성 해충 대상 복합 성분</div>
+                <div class="pc-rate">나방류·노린재류(흡즙성 해충) 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">나방류와 노린재류 등 흡즙성 해충을 동시에 방제하는 복합제. 작용기작 교호 활용으로 저항성 관리.</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 관찰후 블럭 -->
+        <div style="font-size:.72rem; font-weight:700; color:var(--brown); background:#fdf0e8; border-radius:8px; padding:5px 10px; margin-bottom:8px;">
+          🔍 관찰후 — 적용해충: 응애류 (과원내 응애 발생 상황 확인 후 방제 결정)
+        </div>
+        <div class="prod-cards">
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-6">6<small>밀베멕틴·아바멕틴</small></div>
+              <div class="pc-info">
+                <div class="pc-name">밀베노크 / 마스터프로 / 버티맥 / 돌보미 / 올스타</div>
+                <div class="pc-ingredient">밀베멕틴 · 아바멕틴</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">Cl⁻ 채널 활성화(과분극) — 신경·근육 마비. 응애 전문. 연속 사용 시 저항성 주의 — 다른 계통과 교호 사용 권장.</div>
+            </div>
+          </div>
+
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#3a5a6a;">30<small>아이소사이클로세람</small></div>
+              <div class="pc-info">
+                <div class="pc-name">인시피오 (아이소사이클로세람)</div>
+                <div class="pc-ingredient">아이소사이클로세람 / 30계통</div>
+                <div class="pc-rate">응애류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">30계통 살비제 — 6(아버멕틴)과 다른 작용기작으로 교호 사용 적합. 저항성 관리에 유리.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 9회차 ═══ -->
+    <div class="round-card" id="c9">
+      <div class="summary" onclick="toggle('c9')">
+        <div class="badge">9</div>
+        <div class="summary-body">
+          <span class="period-chip">9월 상·중순</span>
+          <div class="drug-chips">
+            <span class="dchip">네오니코티노이드계(4a)</span>
+            <span class="dchip">복합제</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">노린재류</span>
+            <span class="ptag-sm g">매미충류</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-4a">4a<small>네오니코티노이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">팬텀 (디노테퓨란)</div>
+                <div class="pc-ingredient">디노테퓨란 / 네오니코티노이드계(4a)</div>
+                <div class="pc-rate">노린재류·매미충류 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">니코틴성 아세틸콜린 수용체 작용제 — 신경 흥분·마비. 침투이행성 강함. 노린재·매미충류에 탁월.</div>
+              <div class="prod-label">크로로니코티닐계(4a) 제품</div>
+              <div class="prod-tags">
+                <span class="prod-tag">빅카드(클로티아니딘)</span>
+                <span class="prod-tag">똑소리(클로티아니딘)</span>
+              </div>
+            </div>
+          </div>
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-un" style="background:#3a5a3a;">복합제<small>나방·노린재</small></div>
+              <div class="pc-info">
+                <div class="pc-name">복합제 (나방류·노린재류 동시 방제)</div>
+                <div class="pc-ingredient">흡즙성 해충 대상 복합 성분</div>
+                <div class="pc-rate">나방류·노린재류(흡즙성 해충) 전용</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">나방류와 노린재류 등 흡즙성 해충을 동시에 방제하는 복합제. 작용기작 교호 활용으로 저항성 관리.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 10회차 ═══ -->
+    <div class="round-card" id="c10">
+      <div class="summary" onclick="toggle('c10')">
+        <div class="badge b10">10</div>
+        <div class="summary-body">
+          <span class="period-chip">9월 중순 이후</span>
+          <div class="drug-chips">
+            <span class="dchip">피레스로이드계(3a)</span>
+          </div>
+          <div class="pest-tags">
+            <span class="ptag-sm">복숭아순나방</span>
+            <span class="ptag-sm">노린재류</span>
+          </div>
+        </div>
+        <div class="toggle-arrow">▼</div>
+      </div>
+      <div class="detail-panel">
+        <div class="detail-title">🔬 제품별 작용기작 상세</div>
+        <div class="prod-cards">
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-3a">3a<small>피레스로이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">리모트 / 캡처 (비펜트린)</div>
+                <div class="pc-ingredient">비펜트린 / 피레스로이드계(3a)</div>
+                <div class="pc-rate">⚠️ 수확 전 안전사용기준 필수 확인</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">Na⁺ 채널 조절 — 신경세포 반복 방전·마비. ⚠️ 수확기 — 수확 전 안전사용기준(잔류허용기준) 최우선 확인 후 사용.</div>
+            </div>
+          </div>
+          <div class="prod-card">
+            <div class="pc-head">
+              <div class="pc-moa moa-3a">3a<small>피레스로이드</small></div>
+              <div class="pc-info">
+                <div class="pc-name">트레본 / 쾌속탄 (에토펜프록스)</div>
+                <div class="pc-ingredient">에토펜프록스 / 피레스로이드계(3a)</div>
+                <div class="pc-rate">⚠️ 수확 전 안전사용기준 필수 확인</div>
+              </div>
+            </div>
+            <div class="pc-body">
+              <div class="pc-moa-desc">Na⁺ 채널 조절 — 신경세포 반복 방전·마비. 빠른 Knockdown. ⚠️ 수확기 — 잔류허용기준 최우선 확인 후 사용.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.round-list -->
+
+  <div class="note">
+    <strong>※ 작용기작 코드 안내 (국내 기준)</strong><br>
+    <strong style="color:var(--green-dark)">1b</strong> 유기인계(AChE저해) &nbsp;|&nbsp; <strong style="color:var(--green-dark)">3a</strong> 합성피레스로이드(Na⁺채널) &nbsp;|&nbsp; <strong style="color:var(--green-dark)">4a</strong> 네오니코티노이드(nAChR) &nbsp;|&nbsp; <strong style="color:var(--green-dark)">5</strong> 스피노신 &nbsp;|&nbsp; <strong style="color:var(--green-dark)">6</strong> 아버멕틴(Cl⁻채널) &nbsp;|&nbsp; <strong style="color:var(--green-dark)">11a</strong> Bt미생물 &nbsp;|&nbsp; <strong style="color:var(--green-dark)">15</strong> 0형 키틴합성저해 &nbsp;|&nbsp; <strong style="color:var(--green-dark)">18</strong> 탈피호르몬 수용체 &nbsp;|&nbsp; <strong style="color:var(--green-dark)">28</strong> 라이아노딘수용체(디아마이드)<br><br>
+    <strong>※ 주의:</strong> 동일 작용기작 코드 약제의 연속 사용은 저항성 유발. 수확 전 안전사용기준 반드시 준수.<br>
+    ※ 제품명은 대표 예시이며, 실제 사용 전 <strong>농약안전정보시스템(psis.rda.go.kr)</strong>에서 사과 등록 여부를 확인하세요.
+  </div>
+  <div class="footer-text">사과원 해충 방제 체계 (김순경, 2026)</div>
+
+</div>
+
+<script>
+  function toggle(id) {
+    const card = document.getElementById(id);
+    const isOpen = card.classList.contains('open');
+    document.querySelectorAll('.round-card.open').forEach(c => c.classList.remove('open'));
+    if (!isOpen) {
+      card.classList.add('open');
+      setTimeout(() => card.scrollIntoView({ behavior:'smooth', block:'nearest' }), 50);
+    }
+  }
+  function expandAll() {
+    document.querySelectorAll('.round-card').forEach(c => c.classList.add('open'));
+  }
+  function collapseAll() {
+    document.querySelectorAll('.round-card.open').forEach(c => c.classList.remove('open'));
+  }
+</script>
+</body>
+</html>
